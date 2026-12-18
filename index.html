@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HANA Internship Weekly Learning Review — Christmas Interactive Dashboard</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #0b2219;
+      --bg-surface: rgba(18, 46, 35, 0.86);
+      --bg-card: rgba(23, 58, 44, 0.74);
+      --border-subtle: rgba(229, 193, 88, 0.28);
+      --text-primary: #faf7f0;
+      --text-muted: #c2d4cb;
+      --accent-gold: #e5c158;
+      --accent-red: #dc2626;
+      --accent-emerald: #10b981;
+      --shadow-glow: 0 18px 48px rgba(0, 0, 0, 0.36);
+    }
+
+    body.theme-snow {
+      --bg-base: #f8f4ec;
+      --bg-surface: rgba(255, 255, 255, 0.92);
+      --bg-card: rgba(255, 252, 245, 0.96);
+      --border-subtle: rgba(15, 42, 32, 0.14);
+      --text-primary: #102a20;
+      --text-muted: #4b6359;
+      --accent-gold: #b8860b;
+      --accent-red: #b91c1c;
+      --accent-emerald: #047857;
+      --shadow-glow: 0 14px 36px rgba(15, 42, 32, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', 'Noto Sans Thai', system-ui, sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(220, 38, 38, 0.16), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(229, 193, 88, 0.15), transparent 38%),
+        radial-gradient(circle at 50% 95%, rgba(16, 185, 129, 0.16), transparent 44%);
+      transition: background-color 0.35s ease, color 0.35s ease;
+      overflow-x: hidden;
+    }
+
+    body.theme-snow {
+      background-image:
+        radial-gradient(circle at 10% 10%, rgba(185, 28, 28, 0.08), transparent 38%),
+        radial-gradient(circle at 90% 15%, rgba(184, 134, 11, 0.1), transparent 40%),
+        radial-gradient(circle at 50% 95%, rgba(4, 120, 87, 0.08), transparent 45%);
+    }
+
+    .glass-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-glow);
+      backdrop-filter: blur(14px);
+    }
+
+    .glass-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .glass-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent-gold);
+    }
+
+    .text-muted-theme { color: var(--text-muted); }
+    .text-gold { color: var(--accent-gold); }
+    .bg-gold { background-color: var(--accent-gold); }
+
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .slide-view {
+      display: none;
+      animation: slideFade 0.28s ease;
+    }
+    .slide-view.active { display: block; }
+
+    @keyframes slideFade {
+      from { opacity: 0; transform: translateY(8px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    input[type="range"].festive-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #dc2626 0%, #dc2626 30%, #10b981 30%, #10b981 100%);
+      outline: none;
+    }
+    input[type="range"].festive-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent-gold);
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+    }
+
+    input[type="range"].neutral-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.35);
+      outline: none;
+    }
+    input[type="range"].neutral-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent-gold);
+      border: 2px solid #fff;
+      cursor: pointer;
+    }
+
+    .fairy-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      animation: twinkle 1.9s infinite ease-in-out alternate;
+    }
+    @keyframes twinkle {
+      0% { opacity: 0.38; transform: scale(0.86); }
+      100% { opacity: 1; transform: scale(1.16); }
+    }
+
+    .tree-light-pulse {
+      animation: treeBlink 1.2s infinite alternate ease-in-out;
+    }
+    @keyframes treeBlink {
+      0% { opacity: 0.35; filter: drop-shadow(0 0 0px transparent); }
+      100% { opacity: 1; filter: drop-shadow(0 0 6px #fde047); }
+    }
+
+    .nav-pill.active {
+      background: linear-gradient(135deg, #b91c1c, #dc2626);
+      color: #fff;
+      border-color: var(--accent-gold);
+      box-shadow: 0 4px 16px rgba(220, 38, 38, 0.35);
+    }
+
+    .tcode-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <canvas id="snowCanvas"></canvas>
+  <div id="toastBox" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col min-h-screen gap-4">
+
+    <!-- Top Festive Lights -->
+    <div class="flex items-center justify-between px-4 opacity-90" aria-hidden="true">
+      <span class="fairy-dot bg-red-500" style="animation-delay:0s"></span>
+      <span class="fairy-dot bg-amber-300" style="animation-delay:0.2s"></span>
+      <span class="fairy-dot bg-emerald-400" style="animation-delay:0.4s"></span>
+      <span class="fairy-dot bg-red-500" style="animation-delay:0.6s"></span>
+      <span class="fairy-dot bg-amber-300" style="animation-delay:0.8s"></span>
+      <span class="fairy-dot bg-emerald-400" style="animation-delay:1.0s"></span>
+      <span class="fairy-dot bg-red-500" style="animation-delay:1.2s"></span>
+      <span class="fairy-dot bg-amber-300" style="animation-delay:1.4s"></span>
+      <span class="fairy-dot bg-emerald-400 hidden sm:block" style="animation-delay:0.3s"></span>
+      <span class="fairy-dot bg-red-500 hidden sm:block" style="animation-delay:0.7s"></span>
+      <span class="fairy-dot bg-amber-300 hidden sm:block" style="animation-delay:1.1s"></span>
+      <span class="fairy-dot bg-emerald-400 hidden sm:block" style="animation-delay:1.5s"></span>
+    </div>
+
+    <!-- Header -->
+    <header class="glass-panel rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-red-600 to-red-800 border border-amber-300/60 flex items-center justify-center shadow-lg shrink-0">
+          <svg viewBox="0 0 24 24" class="w-5 h-5 text-amber-200" fill="currentColor">
+            <path d="M12 2L9.5 7H14.5L12 2ZM12 6L7.5 13H16.5L12 6ZM12 11L5.5 19H18.5L12 11ZM10.5 20V22H13.5V20H10.5Z" />
+          </svg>
+        </div>
+        <div>
+          <div class="text-sm sm:text-base font-bold tracking-tight flex items-center gap-2">
+            <span>HANA Weekly Review</span>
+            <span class="hidden sm:inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-400/20 text-gold border border-amber-300/30">Interactive</span>
+          </div>
+          <p class="text-[11px] text-muted-theme">Christmas Dashboard Deck</p>
+        </div>
+      </div>
+
+      <!-- Slide Tabs -->
+      <nav class="flex items-center gap-1 flex-wrap" aria-label="Presentation Slides">
+        <button data-slide="0" class="nav-pill active px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border border-transparent transition cursor-pointer">Overview</button>
+        <button data-slide="1" class="nav-pill px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border border-white/10 hover:border-amber-300/50 transition cursor-pointer">D1 SO/Inv</button>
+        <button data-slide="2" class="nav-pill px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border border-white/10 hover:border-amber-300/50 transition cursor-pointer">D2 MMBE</button>
+        <button data-slide="3" class="nav-pill px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border border-white/10 hover:border-amber-300/50 transition cursor-pointer">D3 RMA/VF01</button>
+        <button data-slide="4" class="nav-pill px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border border-white/10 hover:border-amber-300/50 transition cursor-pointer">D4 Tree</button>
+        <button data-slide="5" class="nav-pill px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border border-white/10 hover:border-amber-300/50 transition cursor-pointer">Recap</button>
+      </nav>
+
+      <!-- Utility Controls -->
+      <div class="flex items-center gap-1.5">
+        <button id="toggleSnowBtn" title="Toggle Snow" class="p-2 rounded-xl glass-card cursor-pointer">
+          <i data-lucide="snowflake" class="w-4 h-4 text-sky-300"></i>
+        </button>
+        <button id="toggleThemeBtn" title="Switch Theme" class="p-2 rounded-xl glass-card cursor-pointer">
+          <i data-lucide="sun-moon" class="w-4 h-4 text-gold"></i>
+        </button>
+        <button id="jingleBtn" title="Play Festive Chime" class="p-2 rounded-xl glass-card cursor-pointer">
+          <i data-lucide="volume-2" class="w-4 h-4 text-emerald-400"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Canvas -->
+    <main class="flex-1 flex flex-col justify-center">
+
+      <!-- SLIDE 0: OVERVIEW -->
+      <section id="slide-0" class="slide-view active">
+        <div class="glass-panel rounded-3xl p-5 sm:p-8 flex flex-col gap-6">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="space-y-2">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-600/20 border border-red-400/30 text-xs font-semibold text-red-200">
+                <i data-lucide="gift" class="w-3.5 h-3.5"></i>
+                <span>Christmas Edition &bull; Click Any Day</span>
+              </div>
+              <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+                HANA Internship<br />
+                <span class="text-gold">Weekly Learning Review.</span>
+              </h1>
+            </div>
+
+            <div class="flex items-center gap-3">
+              <button id="celebrateHeroBtn" class="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white font-semibold text-sm border border-amber-300/60 shadow-lg flex items-center gap-2 transition cursor-pointer">
+                <i data-lucide="party-popper" class="w-4 h-4"></i>
+                <span>Celebrate</span>
+              </button>
+              <button id="startDeckBtn" class="px-4 py-2.5 rounded-2xl glass-card font-semibold text-sm flex items-center gap-2 cursor-pointer">
+                <span>Start</span>
+                <i data-lucide="arrow-right" class="w-4 h-4 text-gold"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- 4 Interactive Day Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <button data-jump="1" class="glass-card rounded-2xl p-4 text-left flex flex-col justify-between gap-3 cursor-pointer">
+              <div class="flex items-center justify-between">
+                <span class="tcode-badge px-2 py-0.5 rounded bg-red-500/20 text-red-300 border border-red-400/40">DAY 1</span>
+                <i data-lucide="clock-8" class="w-4 h-4 text-gold"></i>
+              </div>
+              <div>
+                <div class="text-base font-bold">Indirect Export &gt; 08:30</div>
+                <div class="text-xs text-muted-theme mt-1">Inv 3084 &amp; 3085 &bull; Device 1</div>
+              </div>
+              <span class="text-[11px] font-semibold text-gold">Try Simulator &rarr;</span>
+            </button>
+
+            <button data-jump="2" class="glass-card rounded-2xl p-4 text-left flex flex-col justify-between gap-3 cursor-pointer">
+              <div class="flex items-center justify-between">
+                <span class="tcode-badge px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">DAY 2</span>
+                <i data-lucide="boxes" class="w-4 h-4 text-emerald-400"></i>
+              </div>
+              <div>
+                <div class="text-base font-bold">Part No. &amp; MMBE</div>
+                <div class="text-xs text-muted-theme mt-1">Normal Test SO &amp; Deposit</div>
+              </div>
+              <span class="text-[11px] font-semibold text-gold">Inspect Tasks &rarr;</span>
+            </button>
+
+            <button data-jump="3" class="glass-card rounded-2xl p-4 text-left flex flex-col justify-between gap-3 cursor-pointer">
+              <div class="flex items-center justify-between">
+                <span class="tcode-badge px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/40">DAY 3</span>
+                <i data-lucide="repeat" class="w-4 h-4 text-sky-400"></i>
+              </div>
+              <div>
+                <div class="text-base font-bold">VF01 &bull; ZSDE01 &bull; RMA</div>
+                <div class="text-xs text-muted-theme mt-1">Tire Tag &bull; Plant 1092 &bull; Revise</div>
+              </div>
+              <span class="text-[11px] font-semibold text-gold">Run Pipeline &rarr;</span>
+            </button>
+
+            <button data-jump="4" class="glass-card rounded-2xl p-4 text-left flex flex-col justify-between gap-3 cursor-pointer">
+              <div class="flex items-center justify-between">
+                <span class="tcode-badge px-2 py-0.5 rounded bg-amber-500/20 text-gold border border-amber-400/40">DAY 4</span>
+                <i data-lucide="sparkles" class="w-4 h-4 text-gold"></i>
+              </div>
+              <div>
+                <div class="text-base font-bold">Specific Biosciences</div>
+                <div class="text-xs text-muted-theme mt-1">2 Normal SOs &amp; Decorate!</div>
+              </div>
+              <span class="text-[11px] font-semibold text-gold">Decorate Tree &rarr;</span>
+            </button>
+          </div>
+
+          <!-- Progress Tracker -->
+          <div class="glass-card rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2 text-xs font-semibold">
+              <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+              <span>Interactive Playground Progress</span>
+            </div>
+            <div class="flex-1 min-w-[140px] max-w-sm h-2.5 rounded-full bg-black/25 overflow-hidden">
+              <div id="overallProgressBar" class="h-full bg-gradient-to-r from-red-500 via-amber-400 to-emerald-400 transition-all duration-500" style="width: 10%"></div>
+            </div>
+            <span id="overallProgressText" class="text-xs font-bold text-gold">0 / 6 Played</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 1: DAY 1 — SO > 08:30 & INVOICE 3084/3085 -->
+      <section id="slide-1" class="slide-view">
+        <div class="glass-panel rounded-3xl p-5 sm:p-6 flex flex-col gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="tcode-badge text-gold uppercase">Day 1 &bull; Indirect Export &amp; Invoices</span>
+              <h2 class="text-xl sm:text-2xl font-bold">Add SO &gt; 08:30 &amp; Check Inv 3084 / 3085</h2>
+            </div>
+            <span id="soStatusBadge" class="px-3 py-1 rounded-full text-xs font-bold border bg-emerald-500/20 text-emerald-300 border-emerald-400/40 flex items-center gap-1.5">
+              <i data-lucide="unlock" class="w-3.5 h-3.5"></i>
+              <span>READY (&ge; 08:30)</span>
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- Left: 08:30 Time Simulator -->
+            <div class="lg:col-span-6 glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4">
+              <div class="flex items-end justify-between gap-2">
+                <div>
+                  <div class="text-[11px] text-muted-theme">Exchange Rate (Finance)</div>
+                  <div id="simClockDisplay" class="text-4xl font-extrabold tabular-nums">9:00</div>
+                </div>
+                <div class="text-right">
+                  <div class="text-[11px] text-muted-theme">Rate Status</div>
+                  <div id="simRateDisplay" class="text-sm font-bold text-gold">Updated / Active</div>
+                </div>
+              </div>
+
+              <div class="space-y-2">
+                <input id="timeSlider" type="range" min="420" max="720" step="5" value="540" class="w-full festive-slider cursor-pointer" aria-label="Time Slider" />
+                <div class="flex justify-between text-[11px] text-muted-theme">
+                  <span>07:00</span>
+                  <span class="text-gold font-bold">08:30 Add SO Indirect</span>
+                  <span>12:00</span>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex gap-2">
+                  <button id="presetBeforeBtn" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-red-400/40 bg-red-500/15 text-red-200 cursor-pointer">08:15</button>
+                  <button id="presetAfterBtn" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-emerald-400/40 bg-emerald-500/15 text-emerald-200 cursor-pointer">08:35</button>
+                </div>
+                <button id="simulateAddSoBtn" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-700 text-white font-bold text-xs shadow-lg flex items-center gap-1.5 cursor-pointer">
+                  <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                  <span>Add Indirect Export SO</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Right: Inv 3084 / 3085 Device 1 Inspector -->
+            <div class="lg:col-span-6 glass-card rounded-2xl p-4 sm:p-5 flex flex-col gap-3">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold">Description Material</span>
+                  <span id="invStatusStamp" class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-red-500/20 text-red-400 border border-red-400/50">MISMATCH</span>
+                </div>
+                <div class="flex gap-1 bg-black/20 p-1 rounded-lg">
+                  <button data-inv="3084" class="inv-tab px-2.5 py-1 rounded text-[11px] font-bold bg-red-600 text-white cursor-pointer">3084</button>
+                  <button data-inv="3085" class="inv-tab px-2.5 py-1 rounded text-[11px] font-bold cursor-pointer">3085</button>
+                </div>
+              </div>
+
+              <div class="relative h-40 w-full">
+                <canvas id="invoiceChart"></canvas>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3 text-[11px]">
+                <div>
+                  <div class="flex justify-between font-semibold mb-1">
+                    <span>Customer </span>
+                    <span id="custQtyVal" class="text-sky-400 tabular-nums">8</span>
+                  </div>
+                  <input id="custQtySlider" type="range" min="1" max="20" value="8" class="w-full neutral-slider cursor-pointer" />
+                </div>
+                <div>
+                  <div class="flex justify-between font-semibold mb-1">
+                    <span>HANA </span>
+                    <span id="hanaQtyVal" class="text-gold tabular-nums">10</span>
+                  </div>
+                  <input id="hanaQtySlider" type="range" min="1" max="20" value="10" class="w-full neutral-slider cursor-pointer" />
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] text-muted-theme">Diff (Customer &minus; HANA): <strong id="diffBadge" class="text-red-400 tabular-nums">-2</strong></span>
+                <button id="markInvCheckedBtn" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] cursor-pointer">
+                  <span id="markInvBtnText">Flag Inv 3084</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 2: DAY 2 — PART NO., MMBE & SOs -->
+      <section id="slide-2" class="slide-view">
+        <div class="glass-panel rounded-3xl p-5 sm:p-7 flex flex-col gap-5">
+          <div>
+            <span class="tcode-badge text-gold uppercase">Day 2 &bull; Master Data, Stock &amp; Orders</span>
+            <h2 class="text-xl sm:text-2xl font-bold">Hana Part No. &bull; MMBE &bull; Normal / Deposit SO</h2>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- Card 1: Hana Part Number (P'Pim) -->
+            <div class="glass-card rounded-2xl p-5 flex flex-col justify-between gap-4">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="tcode-badge px-2 py-0.5 rounded bg-amber-500/20 text-gold border border-amber-400/30">ช่วยพี่พิมพ์</span>
+                  <i data-lucide="replace" class="w-4 h-4 text-gold"></i>
+                </div>
+                <div class="text-base font-bold">Hana Part Number</div>
+                <div class="p-3 rounded-xl bg-black/25 border border-white/10 font-mono text-xs flex items-center justify-between">
+                  <span id="partNoLabel" class="text-red-300">OLD-PART-XX</span>
+                  <span id="partNoBadge" class="text-[10px] px-1.5 py-0.5 rounded bg-red-500/20 text-red-300">OLD</span>
+                </div>
+              </div>
+              <button id="swapPartBtn" class="w-full py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-bold text-xs cursor-pointer">
+                Swap to Hana Part No.
+              </button>
+            </div>
+
+            <!-- Card 2: MMBE Stock Check -->
+            <div class="glass-card rounded-2xl p-5 flex flex-col justify-between gap-4">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="tcode-badge px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">MMBE</span>
+                  <i data-lucide="boxes" class="w-4 h-4 text-emerald-400"></i>
+                </div>
+                <div class="text-base font-bold">Stock Status Check</div>
+                <div class="p-3 rounded-xl bg-black/25 border border-white/10 text-xs flex items-center justify-between">
+                  <span class="text-muted-theme">Material Match</span>
+                  <span id="mmbeStatusLabel" class="font-bold text-amber-300">Pending</span>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="mmbeMatchBtn" class="py-2 rounded-xl bg-emerald-600/80 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer">Match ✓</button>
+                <button id="mmbeCheckBtn" class="py-2 rounded-xl bg-red-600/80 hover:bg-red-500 text-white font-bold text-xs cursor-pointer">Diff !</button>
+              </div>
+            </div>
+
+            <!-- Card 3: Normal Sales (Test) & Deposit SO (P'Tam) -->
+            <div class="glass-card rounded-2xl p-5 flex flex-col justify-between gap-4">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="tcode-badge px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/30">ช่วยพี่แตม</span>
+                  <i data-lucide="file-plus-2" class="w-4 h-4 text-sky-400"></i>
+                </div>
+                <div class="text-base font-bold">SO Creation</div>
+                <div class="flex flex-col gap-2 text-xs">
+                  <button id="toggleNormalTestSo" class="p-2.5 rounded-xl bg-black/25 border border-white/10 flex items-center justify-between hover:border-sky-400/50 transition cursor-pointer">
+                    <span>Normal Sales (Test)</span>
+                    <span id="normalTestSoIcon" class="text-muted-theme font-bold">○</span>
+                  </button>
+                  <button id="toggleDepositSo" class="p-2.5 rounded-xl bg-black/25 border border-white/10 flex items-center justify-between hover:border-gold/60 transition cursor-pointer">
+                    <span>Deposit Sales Order</span>
+                    <span id="depositSoIcon" class="text-muted-theme font-bold">○</span>
+                  </button>
+                </div>
+              </div>
+              <div class="text-[11px] text-center text-muted-theme">กดเพื่อติ๊กแต่ละรายการ</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 3: DAY 3 — TIRE TAG, VF01, ZSDE01, RMA & REVISE INVOICE -->
+      <section id="slide-3" class="slide-view">
+        <div class="glass-panel rounded-3xl p-5 sm:p-7 flex flex-col gap-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="tcode-badge text-gold uppercase">Day 3 &bull; Full Day Workflow</span>
+              <h2 class="text-xl sm:text-2xl font-bold">Tire Tag &bull; VF01 &bull; ZSDE01 &bull; RMA &bull; Revise</h2>
+            </div>
+            <button id="runAllDay3Btn" class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-red-600 to-amber-500 text-white font-bold text-xs shadow-lg cursor-pointer">
+              Run Flow
+            </button>
+          </div>
+
+          <!-- 5 Interactive Step Nodes -->
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3" id="day3Pipeline">
+            <button data-d3="0" class="d3-node glass-card rounded-2xl p-3.5 text-center flex flex-col items-center gap-2 cursor-pointer">
+              <span class="tcode-badge text-gold">10:00</span>
+              <i data-lucide="users" class="w-5 h-5 text-amber-300"></i>
+              <div class="text-xs font-bold">Meeting<br />Tire Tag</div>
+            </button>
+            <button data-d3="1" class="d3-node glass-card rounded-2xl p-3.5 text-center flex flex-col items-center gap-2 cursor-pointer">
+              <span class="tcode-badge text-emerald-400">VF01</span>
+              <i data-lucide="receipt" class="w-5 h-5 text-emerald-400"></i>
+              <div class="text-xs font-bold">Billing<br />Deposit</div>
+            </button>
+            <button data-d3="2" class="d3-node glass-card rounded-2xl p-3.5 text-center flex flex-col items-center gap-2 cursor-pointer">
+              <span class="tcode-badge text-sky-400">ZSDE01</span>
+              <i data-lucide="truck" class="w-5 h-5 text-sky-400"></i>
+              <div class="text-xs font-bold">Move to<br />Plant 1092</div>
+            </button>
+            <button data-d3="3" class="d3-node glass-card rounded-2xl p-3.5 text-center flex flex-col items-center gap-2 cursor-pointer">
+              <span class="tcode-badge text-red-400">RMA</span>
+              <i data-lucide="undo-2" class="w-5 h-5 text-red-400"></i>
+              <div class="text-xs font-bold">SO / DO<br />Return</div>
+            </button>
+            <button data-d3="4" class="d3-node glass-card rounded-2xl p-3.5 text-center flex flex-col items-center gap-2 cursor-pointer col-span-2 sm:col-span-1">
+              <span class="tcode-badge text-gold">PM</span>
+              <i data-lucide="file-pen-line" class="w-5 h-5 text-gold"></i>
+              <div class="text-xs font-bold">Revise<br />Invoices</div>
+            </button>
+          </div>
+
+          <!-- Interactive Revise Invoice Flip Card -->
+          <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+            <div class="space-y-1">
+              <div class="text-xs font-bold text-gold uppercase">Afternoon Task &bull; Revise Invoices</div>
+              <div class="flex flex-wrap gap-2 text-xs">
+                <span id="revPartChip" class="px-2.5 py-1 rounded-lg bg-red-500/20 border border-red-400/40 text-red-200 font-semibold">Hana Part No.: Missing</span>
+                <span id="revPoChip" class="px-2.5 py-1 rounded-lg bg-red-500/20 border border-red-400/40 text-red-200 font-semibold">PO: Missing</span>
+              </div>
+            </div>
+            <button id="reviseInvBtn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg cursor-pointer">
+              Add Hana Part No. &amp; PO
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 4: DAY 4 — SPECIFIC BIOSCIENCES & CHRISTMAS TREE DECORATOR -->
+      <section id="slide-4" class="slide-view">
+        <div class="glass-panel rounded-3xl p-5 sm:p-7 flex flex-col gap-5">
+          <div>
+            <span class="tcode-badge text-gold uppercase">Day 4 &bull; Normal Sales &amp; Christmas Vibes</span>
+            <h2 class="text-xl sm:text-2xl font-bold">Specific Biosciences &amp; Office Christmas</h2>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+            <!-- Left: Specific Biosciences 2 SOs -->
+            <div class="md:col-span-6 glass-card rounded-2xl p-5 flex flex-col justify-between gap-4">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="tcode-badge px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">NORMAL SALES</span>
+                  <span id="sbCountBadge" class="text-xs font-bold text-gold tabular-nums">0 / 2 SOs</span>
+                </div>
+                <div class="text-xl font-extrabold">Specific Biosciences</div>
+                <p class="text-xs text-muted-theme">Add 2 Normal Sales Orders</p>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <button id="sbSo1Btn" class="py-3 rounded-xl border border-white/15 bg-black/25 hover:border-emerald-400 font-bold text-xs flex flex-col items-center gap-1 transition cursor-pointer">
+                  <i data-lucide="file-plus" class="w-4 h-4 text-emerald-400"></i>
+                  <span>Add SO #1</span>
+                </button>
+                <button id="sbSo2Btn" class="py-3 rounded-xl border border-white/15 bg-black/25 hover:border-emerald-400 font-bold text-xs flex flex-col items-center gap-1 transition cursor-pointer">
+                  <i data-lucide="file-plus" class="w-4 h-4 text-emerald-400"></i>
+                  <span>Add SO #2</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Right: Interactive Christmas Tree Decorator -->
+            <div class="md:col-span-6 glass-card rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <!-- SVG Tree -->
+              <svg viewBox="0 0 180 200" class="w-36 h-40 shrink-0" aria-label="Interactive Christmas Tree">
+                <rect x="78" y="162" width="24" height="24" rx="4" fill="#78350f" />
+                <polygon points="90,26 48,84 132,84" fill="#15803d" />
+                <polygon points="90,56 36,124 144,124" fill="#166534" />
+                <polygon points="90,90 24,164 156,164" fill="#14532d" />
+                <!-- Star -->
+                <g id="treeStar" opacity="0.25" style="transition: opacity 0.3s ease;">
+                  <polygon points="90,4 95,18 110,18 98,27 103,41 90,32 77,41 82,27 70,18 85,18" fill="#fde047" />
+                </g>
+                <!-- Ornaments -->
+                <g id="treeOrnaments" opacity="0" style="transition: opacity 0.35s ease;">
+                  <circle cx="76" cy="70" r="6" fill="#dc2626" />
+                  <circle cx="104" cy="76" r="5.5" fill="#e5c158" />
+                  <circle cx="64" cy="112" r="6.5" fill="#e5c158" />
+                  <circle cx="96" cy="106" r="6" fill="#dc2626" />
+                  <circle cx="118" cy="116" r="5.5" fill="#38bdf8" />
+                  <circle cx="52" cy="148" r="7" fill="#dc2626" />
+                  <circle cx="84" cy="144" r="6" fill="#fde047" />
+                  <circle cx="114" cy="150" r="7" fill="#dc2626" />
+                  <circle cx="132" cy="146" r="5" fill="#e5c158" />
+                </g>
+                <!-- Lights -->
+                <g id="treeLights" opacity="0" style="transition: opacity 0.35s ease;">
+                  <circle cx="88" cy="60" r="3.5" fill="#fde047" class="tree-light-pulse" />
+                  <circle cx="78" cy="96" r="3.5" fill="#fef08a" class="tree-light-pulse" />
+                  <circle cx="108" cy="98" r="3.5" fill="#fde047" class="tree-light-pulse" />
+                  <circle cx="66" cy="134" r="3.5" fill="#fde047" class="tree-light-pulse" />
+                  <circle cx="98" cy="132" r="3.5" fill="#fef08a" class="tree-light-pulse" />
+                  <circle cx="122" cy="136" r="3.5" fill="#fde047" class="tree-light-pulse" />
+                </g>
+              </svg>
+
+              <div class="flex flex-col gap-2 w-full">
+                <div class="text-xs font-bold text-gold mb-1">Decorate Office Tree</div>
+                <button id="toggleOrnamentsBtn" class="py-2 px-3 rounded-xl glass-card text-xs font-semibold flex items-center justify-between cursor-pointer">
+                  <span>1. Ornaments</span>
+                  <span id="ornState" class="text-muted-theme">OFF</span>
+                </button>
+                <button id="toggleLightsBtn" class="py-2 px-3 rounded-xl glass-card text-xs font-semibold flex items-center justify-between cursor-pointer">
+                  <span>2. Fairy Lights</span>
+                  <span id="lightsState" class="text-muted-theme">OFF</span>
+                </button>
+                <button id="toggleStarBtn" class="py-2 px-3 rounded-xl glass-card text-xs font-semibold flex items-center justify-between cursor-pointer">
+                  <span>3. Gold Star</span>
+                  <span id="starState" class="text-muted-theme">OFF</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 5: WEEKLY RECAP & PLAY ZONE -->
+      <section id="slide-5" class="slide-view">
+        <div class="glass-panel rounded-3xl p-5 sm:p-7 flex flex-col gap-5">
+          <div class="text-center space-y-1">
+            <span class="tcode-badge text-gold uppercase">Summary &bull; Thank You</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold">Merry Christmas &amp; Key Learnings</h2>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- Chart of Skills / T-Codes Practiced -->
+            <div class="lg:col-span-7 glass-card rounded-2xl p-4 sm:p-5">
+              <div class="text-xs font-bold text-gold mb-2">Interactive Touchpoints This Week</div>
+              <div class="relative h-52 w-full">
+                <canvas id="summaryChart"></canvas>
+              </div>
+            </div>
+
+            <!-- T-Code Chips + Play Bar -->
+            <div class="lg:col-span-5 glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4">
+              <div class="space-y-3">
+                <div class="text-xs font-bold text-gold">Key T-Codes &amp; Topics</div>
+                <div class="flex flex-wrap gap-2">
+                  <span class="tcode-badge px-2.5 py-1 rounded-lg bg-red-500/20 border border-red-400/40 text-red-200">SO &gt; 08:30</span>
+                  <span class="tcode-badge px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-gold">Inv 3084/3085</span>
+                  <span class="tcode-badge px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200">MMBE</span>
+                  <span class="tcode-badge px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-200">VF01</span>
+                  <span class="tcode-badge px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200">ZSDE01</span>
+                  <span class="tcode-badge px-2.5 py-1 rounded-lg bg-red-500/20 border border-red-400/40 text-red-200">RMA</span>
+                  <span class="tcode-badge px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-gold">Plant 1092</span>
+                </div>
+
+                <div class="pt-2">
+                  <div class="text-xs font-semibold mb-1 flex justify-between">
+                    <span>Snow Intensity</span>
+                    <span id="snowLevelText" class="text-gold">Medium</span>
+                  </div>
+                  <input id="snowSlider" type="range" min="0" max="120" step="10" value="50" class="w-full neutral-slider cursor-pointer" />
+                </div>
+              </div>
+
+              <div class="flex gap-2">
+                <button id="burstConfettiBtn" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-amber-500 text-white font-bold text-xs shadow-lg cursor-pointer">
+                  Confetti
+                </button>
+                <button id="playTuneBtn" class="flex-1 py-2.5 rounded-xl glass-card font-bold text-xs border-emerald-400/40 cursor-pointer">
+                  Jingle Bells
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Footer Controls -->
+    <footer class="glass-panel rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3">
+      <button id="prevSlideBtn" class="px-3 py-1.5 rounded-xl glass-card text-xs font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+        <span>Prev</span>
+      </button>
+
+      <div class="flex items-center gap-2" id="dotIndicators">
+        <button data-slide-dot="0" class="w-2.5 h-2.5 rounded-full bg-gold transition cursor-pointer" aria-label="Slide 1"></button>
+        <button data-slide-dot="1" class="w-2.5 h-2.5 rounded-full bg-white/30 transition cursor-pointer" aria-label="Slide 2"></button>
+        <button data-slide-dot="2" class="w-2.5 h-2.5 rounded-full bg-white/30 transition cursor-pointer" aria-label="Slide 3"></button>
+        <button data-slide-dot="3" class="w-2.5 h-2.5 rounded-full bg-white/30 transition cursor-pointer" aria-label="Slide 4"></button>
+        <button data-slide-dot="4" class="w-2.5 h-2.5 rounded-full bg-white/30 transition cursor-pointer" aria-label="Slide 5"></button>
+        <button data-slide-dot="5" class="w-2.5 h-2.5 rounded-full bg-white/30 transition cursor-pointer" aria-label="Slide 6"></button>
+      </div>
+
+      <button id="nextSlideBtn" class="px-3 py-1.5 rounded-xl glass-card text-xs font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+        <span>Next</span>
+        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+      </button>
+    </footer>
+  </div>
+
+  <script>
+    const state = {
+      currentSlide: 0,
+      totalSlides: 6,
+      snowEnabled: true,
+      snowCount: 50,
+      theme: 'pine',
+      simMinutes: 540,
+      soSimulated: false,
+      activeInvoice: '3084',
+      invoices: {
+        '3084': { cust: 1, hana: 1, checked: false },
+        '3085': { cust: 11, hana: 12, checked: false }
+      },
+      partSwapped: false,
+      mmbeStatus: null,
+      normalTestSo: false,
+      depositSo: false,
+      d3Done: [false, false, false, false, false],
+      revisedInv: false,
+      sbSo1: false,
+      sbSo2: false,
+      treeOrnaments: false,
+      treeLights: false,
+      treeStar: false
+    };
+
+    let invoiceChart = null;
+    let summaryChart = null;
+    let snowFrameId = null;
+    let snowflakes = [];
+    let audioCtx = null;
+
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toastBox');
+      if (!box) return;
+      const colors = {
+        success: 'bg-emerald-900/95 border-emerald-400/60 text-emerald-100',
+        warn: 'bg-red-900/95 border-red-400/60 text-red-100',
+        info: 'bg-slate-900/95 border-amber-300/60 text-amber-100'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto border px-4 py-2.5 rounded-xl shadow-xl text-xs font-semibold transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 280);
+      }, 2400);
+    }
+
+    function fireFestiveConfetti() {
+      if (typeof confetti !== 'function') return;
+      confetti({
+        particleCount: 70,
+        spread: 68,
+        origin: { y: 0.65 },
+        colors: ['#dc2626', '#10b981', '#e5c158', '#ffffff']
+      });
+    }
+
+    function playJingleChime() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const notes = [659.25, 659.25, 659.25, 659.25, 659.25, 659.25, 659.25, 783.99, 523.25, 587.33, 659.25];
+        const times = [0, 0.2, 0.4, 0.72, 0.92, 1.12, 1.44, 1.64, 1.84, 2.04, 2.24];
+        const now = audioCtx.currentTime;
+        notes.forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + times[i]);
+          gain.gain.setValueAtTime(0.001, now + times[i]);
+          gain.gain.exponentialRampToValueAtTime(0.08, now + times[i] + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + times[i] + 0.18);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + times[i]);
+          osc.stop(now + times[i] + 0.2);
+        });
+      } catch (err) {}
+    }
+
+    function updateProgress() {
+      const checks = [
+        state.soSimulated,
+        state.invoices['3084'].checked || state.invoices['3085'].checked,
+        state.partSwapped || state.mmbeStatus !== null,
+        state.normalTestSo && state.depositSo,
+        state.revisedInv || state.d3Done.some(Boolean),
+        state.sbSo1 && state.sbSo2
+      ];
+      const done = checks.filter(Boolean).length;
+      const pct = Math.max(8, Math.round((done / 6) * 100));
+      document.getElementById('overallProgressBar').style.width = `${pct}%`;
+      document.getElementById('overallProgressText').textContent = `${done} / 6 Played`;
+    }
+
+    function goToSlide(index) {
+      const target = Math.max(0, Math.min(state.totalSlides - 1, index));
+      state.currentSlide = target;
+
+      for (let i = 0; i < state.totalSlides; i++) {
+        const el = document.getElementById(`slide-${i}`);
+        if (el) el.classList.toggle('active', i === target);
+      }
+
+      document.querySelectorAll('.nav-pill').forEach((btn) => {
+        btn.classList.toggle('active', Number(btn.dataset.slide) === target);
+      });
+
+      document.querySelectorAll('[data-slide-dot]').forEach((dot) => {
+        const active = Number(dot.dataset.slideDot) === target;
+        dot.classList.toggle('bg-gold', active);
+        dot.classList.toggle('bg-white/30', !active);
+      });
+
+      document.getElementById('prevSlideBtn').disabled = target === 0;
+      document.getElementById('nextSlideBtn').disabled = target === state.totalSlides - 1;
+
+      if (target === 1) setTimeout(renderInvoiceChart, 50);
+      if (target === 5) setTimeout(renderSummaryChart, 50);
+    }
+
+    function formatMinutes(total) {
+      return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+    }
+
+    function updateTimeSimulator() {
+      const isReady = state.simMinutes >= 510;
+      document.getElementById('simClockDisplay').textContent = formatMinutes(state.simMinutes);
+      document.getElementById('timeSlider').value = state.simMinutes;
+
+      const badge = document.getElementById('soStatusBadge');
+      const rateEl = document.getElementById('simRateDisplay');
+      const addBtn = document.getElementById('simulateAddSoBtn');
+
+      if (isReady) {
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold border bg-emerald-500/20 text-emerald-300 border-emerald-400/40 flex items-center gap-1.5';
+        badge.innerHTML = '<i data-lucide="unlock" class="w-3.5 h-3.5"></i><span>READY (&ge; 08:30)</span>';
+        rateEl.textContent = 'Updated / Active';
+        rateEl.className = 'text-sm font-bold text-gold';
+        addBtn.className = 'px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-700 text-white font-bold text-xs shadow-lg flex items-center gap-1.5 cursor-pointer';
+      } else {
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold border bg-red-500/20 text-red-300 border-red-400/40 flex items-center gap-1.5';
+        badge.innerHTML = '<i data-lucide="lock" class="w-3.5 h-3.5"></i><span>WAIT (&lt; 08:30)</span>';
+        rateEl.textContent = 'Pending Finance';
+        rateEl.className = 'text-sm font-bold text-red-400';
+        addBtn.className = 'px-4 py-2 rounded-xl bg-gradient-to-r from-red-700 to-red-800 text-white font-bold text-xs shadow-lg flex items-center gap-1.5 cursor-pointer';
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function syncInvoiceUI() {
+      const id = state.activeInvoice;
+      const item = state.invoices[id];
+      const diff = item.cust - item.hana;
+
+      document.getElementById('custQtySlider').value = item.cust;
+      document.getElementById('hanaQtySlider').value = item.hana;
+      document.getElementById('custQtyVal').textContent = item.cust;
+      document.getElementById('hanaQtyVal').textContent = item.hana;
+
+      const diffBadge = document.getElementById('diffBadge');
+      diffBadge.textContent = diff > 0 ? `+${diff}` : `${diff}`;
+      diffBadge.className = diff === 0 ? 'text-emerald-400 tabular-nums' : 'text-red-400 tabular-nums';
+
+      const stamp = document.getElementById('invStatusStamp');
+      stamp.textContent = diff === 0 ? 'MATCH' : 'MISMATCH';
+      stamp.className = diff === 0
+        ? 'text-[10px] font-extrabold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/50'
+        : 'text-[10px] font-extrabold px-2 py-0.5 rounded bg-red-500/20 text-red-400 border border-red-400/50';
+
+      document.getElementById('markInvBtnText').textContent = item.checked ? `Inv ${id} ✓` : `Flag Inv ${id}`;
+
+      document.querySelectorAll('.inv-tab').forEach((tab) => {
+        const cur = tab.dataset.inv === id;
+        tab.className = cur
+          ? 'inv-tab px-2.5 py-1 rounded text-[11px] font-bold bg-red-600 text-white cursor-pointer'
+          : 'inv-tab px-2.5 py-1 rounded text-[11px] font-bold cursor-pointer';
+      });
+
+      renderInvoiceChart();
+    }
+
+    function renderInvoiceChart() {
+      const canvas = document.getElementById('invoiceChart');
+      if (!canvas || typeof Chart !== 'function') return;
+      const item = state.invoices[state.activeInvoice];
+      const textColor = state.theme === 'snow' ? '#102a20' : '#e2ebe6';
+      const gridColor = state.theme === 'snow' ? 'rgba(16,42,32,0.1)' : 'rgba(255,255,255,0.08)';
+      const mismatch = item.cust !== item.hana;
+
+      if (invoiceChart) {
+        invoiceChart.data.datasets[0].data = [item.cust, item.hana];
+        invoiceChart.data.datasets[0].backgroundColor = [
+          mismatch ? 'rgba(220, 38, 38, 0.88)' : 'rgba(16, 185, 129, 0.88)',
+          'rgba(229, 193, 88, 0.88)'
+        ];
+        invoiceChart.options.scales.y.ticks.color = textColor;
+        invoiceChart.options.scales.x.ticks.color = textColor;
+        invoiceChart.options.scales.y.grid.color = gridColor;
+        invoiceChart.update();
+        return;
+      }
+
+      invoiceChart = new Chart(canvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: ['Customer Invoice', 'HANA Packinglist'],
+          datasets: [{
+            label: 'Material (Demo)',
+            data: [item.cust, item.hana],
+            backgroundColor: [
+              mismatch ? 'rgba(220, 38, 38, 0.88)' : 'rgba(16, 185, 129, 0.88)',
+              'rgba(229, 193, 88, 0.88)'
+            ],
+            borderRadius: 8,
+            barPercentage: 0.55
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, suggestedMax: 14, ticks: { color: textColor, precision: 0 }, grid: { color: gridColor } },
+            x: { ticks: { color: textColor, font: { weight: '600' } }, grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    function renderSummaryChart() {
+      const canvas = document.getElementById('summaryChart');
+      if (!canvas || typeof Chart !== 'function') return;
+      const textColor = state.theme === 'snow' ? '#102a20' : '#e2ebe6';
+      const gridColor = state.theme === 'snow' ? 'rgba(16,42,32,0.1)' : 'rgba(255,255,255,0.08)';
+
+      if (summaryChart) {
+        summaryChart.options.scales.y.ticks.color = textColor;
+        summaryChart.options.scales.x.ticks.color = textColor;
+        summaryChart.options.scales.y.grid.color = gridColor;
+        summaryChart.update();
+        return;
+      }
+
+      summaryChart = new Chart(canvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: ['Day 1 (SO/Inv)', 'Day 2 (MMBE/SO)', 'Day 3 (VF01/RMA)', 'Day 4 (SB/Xmas)'],
+          datasets: [{
+            label: 'Topics Learned',
+            data: [3, 4, 5, 2],
+            backgroundColor: ['#dc2626', '#10b981', '#38bdf8', '#e5c158'],
+            borderRadius: 8,
+            barPercentage: 0.58
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, suggestedMax: 6, ticks: { color: textColor, precision: 0 }, grid: { color: gridColor } },
+            x: { ticks: { color: textColor, font: { size: 11, weight: '600' } }, grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    function initSnowCanvas() {
+      const canvas = document.getElementById('snowCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+      resize();
+      window.addEventListener('resize', resize);
+
+      function rebuildFlakes(count) {
+        snowflakes = Array.from({ length: count }, () => ({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: Math.random() * 2.6 + 1,
+          speed: Math.random() * 1.1 + 0.4,
+          drift: Math.random() * 0.6 - 0.3
+        }));
+      }
+      rebuildFlakes(state.snowCount);
+      window.rebuildSnow = rebuildFlakes;
+
+      if (snowFrameId) cancelAnimationFrame(snowFrameId);
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        if (state.snowEnabled && snowflakes.length > 0) {
+          ctx.fillStyle = state.theme === 'snow' ? 'rgba(180, 198, 210, 0.7)' : 'rgba(255, 255, 255, 0.72)';
+          ctx.beginPath();
+          for (const f of snowflakes) {
+            ctx.moveTo(f.x, f.y);
+            ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+            f.y += f.speed;
+            f.x += f.drift;
+            if (f.y > canvas.height) { f.y = -4; f.x = Math.random() * canvas.width; }
+            if (f.x > canvas.width) f.x = 0;
+            if (f.x < 0) f.x = canvas.width;
+          }
+          ctx.fill();
+        }
+        snowFrameId = requestAnimationFrame(draw);
+      }
+      draw();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+      initSnowCanvas();
+      updateTimeSimulator();
+      syncInvoiceUI();
+      updateProgress();
+
+      document.querySelectorAll('.nav-pill').forEach((b) => b.addEventListener('click', () => goToSlide(Number(b.dataset.slide))));
+      document.querySelectorAll('[data-slide-dot]').forEach((d) => d.addEventListener('click', () => goToSlide(Number(d.dataset.slideDot))));
+      document.querySelectorAll('[data-jump]').forEach((c) => c.addEventListener('click', () => goToSlide(Number(c.dataset.jump))));
+
+      document.getElementById('prevSlideBtn').addEventListener('click', () => goToSlide(state.currentSlide - 1));
+      document.getElementById('nextSlideBtn').addEventListener('click', () => goToSlide(state.currentSlide + 1));
+      document.getElementById('startDeckBtn').addEventListener('click', () => goToSlide(1));
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') goToSlide(state.currentSlide + 1);
+        if (e.key === 'ArrowLeft') goToSlide(state.currentSlide - 1);
+      });
+
+      document.getElementById('toggleSnowBtn').addEventListener('click', () => {
+        state.snowEnabled = !state.snowEnabled;
+        showToast(state.snowEnabled ? 'Snow ON' : 'Snow OFF');
+      });
+
+      document.getElementById('snowSlider').addEventListener('input', (e) => {
+        const val = Number(e.target.value);
+        state.snowCount = val;
+        state.snowEnabled = val > 0;
+        if (window.rebuildSnow) window.rebuildSnow(val);
+        document.getElementById('snowLevelText').textContent = val === 0 ? 'Off' : val < 40 ? 'Light' : val < 85 ? 'Medium' : 'Blizzard';
+      });
+
+      document.getElementById('toggleThemeBtn').addEventListener('click', () => {
+        state.theme = state.theme === 'pine' ? 'snow' : 'pine';
+        document.body.classList.toggle('theme-snow', state.theme === 'snow');
+        if (invoiceChart) { invoiceChart.destroy(); invoiceChart = null; renderInvoiceChart(); }
+        if (summaryChart) { summaryChart.destroy(); summaryChart = null; renderSummaryChart(); }
+        showToast(state.theme === 'snow' ? 'Snowy Cream Theme' : 'Christmas Pine Theme');
+      });
+
+      document.getElementById('jingleBtn').addEventListener('click', () => { playJingleChime(); showToast('Playing chime'); });
+      document.getElementById('playTuneBtn').addEventListener('click', () => { playJingleChime(); fireFestiveConfetti(); });
+      document.getElementById('celebrateHeroBtn').addEventListener('click', () => { fireFestiveConfetti(); showToast('Merry Christmas!', 'success'); });
+      document.getElementById('burstConfettiBtn').addEventListener('click', () => { fireFestiveConfetti(); showToast('Cheers!', 'success'); });
+
+      // Day 1
+      document.getElementById('timeSlider').addEventListener('input', (e) => { state.simMinutes = Number(e.target.value); updateTimeSimulator(); });
+      document.getElementById('presetBeforeBtn').addEventListener('click', () => { state.simMinutes = 495; updateTimeSimulator(); });
+      document.getElementById('presetAfterBtn').addEventListener('click', () => { state.simMinutes = 515; updateTimeSimulator(); });
+      document.getElementById('simulateAddSoBtn').addEventListener('click', () => {
+        if (state.simMinutes < 510) {
+          showToast('รอหลัง 08:30 น. (Exchange Rate — Finance)', 'warn');
+          return;
+        }
+        state.soSimulated = true;
+        updateProgress();
+        fireFestiveConfetti();
+        showToast('Indirect Export SO added!', 'success');
+      });
+
+      document.querySelectorAll('.inv-tab').forEach((tab) => tab.addEventListener('click', () => {
+        state.activeInvoice = tab.dataset.inv;
+        syncInvoiceUI();
+      }));
+      document.getElementById('custQtySlider').addEventListener('input', (e) => { state.invoices[state.activeInvoice].cust = Number(e.target.value); syncInvoiceUI(); });
+      document.getElementById('hanaQtySlider').addEventListener('input', (e) => { state.invoices[state.activeInvoice].hana = Number(e.target.value); syncInvoiceUI(); });
+      document.getElementById('markInvCheckedBtn').addEventListener('click', () => {
+        const id = state.activeInvoice;
+        state.invoices[id].checked = !state.invoices[id].checked;
+        syncInvoiceUI();
+        updateProgress();
+        if (state.invoices[id].checked) { fireFestiveConfetti(); showToast(`Inv ${id} checked!`, 'success'); }
+      });
+
+      // Day 2
+      document.getElementById('swapPartBtn').addEventListener('click', () => {
+        state.partSwapped = !state.partSwapped;
+        document.getElementById('partNoLabel').textContent = state.partSwapped ? 'HANA-PART-NEW' : 'OLD-PART-XX';
+        document.getElementById('partNoLabel').className = state.partSwapped ? 'text-emerald-400 font-bold' : 'text-red-300';
+        document.getElementById('partNoBadge').textContent = state.partSwapped ? 'HANA ✓' : 'OLD';
+        document.getElementById('partNoBadge').className = state.partSwapped
+          ? 'text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300'
+          : 'text-[10px] px-1.5 py-0.5 rounded bg-red-500/20 text-red-300';
+        updateProgress();
+        showToast(state.partSwapped ? 'Swapped to Hana Part No.' : 'Reset part number', state.partSwapped ? 'success' : 'info');
+      });
+
+      document.getElementById('mmbeMatchBtn').addEventListener('click', () => {
+        state.mmbeStatus = 'match';
+        document.getElementById('mmbeStatusLabel').textContent = 'Matched ✓';
+        document.getElementById('mmbeStatusLabel').className = 'font-bold text-emerald-400';
+        updateProgress();
+        showToast('MMBE Stock matched!', 'success');
+      });
+
+      document.getElementById('mmbeCheckBtn').addEventListener('click', () => {
+        state.mmbeStatus = 'diff';
+        document.getElementById('mmbeStatusLabel').textContent = 'Need Check !';
+        document.getElementById('mmbeStatusLabel').className = 'font-bold text-red-400';
+        updateProgress();
+        showToast('MMBE Stock mismatch flagged', 'warn');
+      });
+
+      document.getElementById('toggleNormalTestSo').addEventListener('click', () => {
+        state.normalTestSo = !state.normalTestSo;
+        document.getElementById('normalTestSoIcon').textContent = state.normalTestSo ? '✓' : '○';
+        document.getElementById('normalTestSoIcon').className = state.normalTestSo ? 'text-emerald-400 font-bold' : 'text-muted-theme font-bold';
+        updateProgress();
+      });
+
+      document.getElementById('toggleDepositSo').addEventListener('click', () => {
+        state.depositSo = !state.depositSo;
+        document.getElementById('depositSoIcon').textContent = state.depositSo ? '✓' : '○';
+        document.getElementById('depositSoIcon').className = state.depositSo ? 'text-gold font-bold' : 'text-muted-theme font-bold';
+        updateProgress();
+      });
+
+      // Day 3
+      document.querySelectorAll('.d3-node').forEach((node) => {
+        node.addEventListener('click', () => {
+          const i = Number(node.dataset.d3);
+          state.d3Done[i] = !state.d3Done[i];
+          node.classList.toggle('border-emerald-400', state.d3Done[i]);
+          node.classList.toggle('bg-emerald-500/15', state.d3Done[i]);
+          updateProgress();
+        });
+      });
+
+      document.getElementById('runAllDay3Btn').addEventListener('click', () => {
+        const nodes = document.querySelectorAll('.d3-node');
+        nodes.forEach((n, idx) => {
+          setTimeout(() => {
+            state.d3Done[idx] = true;
+            n.classList.add('border-emerald-400', 'bg-emerald-500/15');
+            if (idx === nodes.length - 1) {
+              fireFestiveConfetti();
+              updateProgress();
+              showToast('Day 3 workflow complete!', 'success');
+            }
+          }, idx * 220);
+        });
+      });
+
+      document.getElementById('reviseInvBtn').addEventListener('click', () => {
+        state.revisedInv = !state.revisedInv;
+        const p = document.getElementById('revPartChip');
+        const o = document.getElementById('revPoChip');
+        if (state.revisedInv) {
+          p.textContent = 'Hana Part No.: Added ✓';
+          p.className = 'px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-semibold';
+          o.textContent = 'PO: Added ✓';
+          o.className = 'px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-semibold';
+          showToast('Invoice revised!', 'success');
+        } else {
+          p.textContent = 'Hana Part No.: Missing';
+          p.className = 'px-2.5 py-1 rounded-lg bg-red-500/20 border border-red-400/40 text-red-200 font-semibold';
+          o.textContent = 'PO: Missing';
+          o.className = 'px-2.5 py-1 rounded-lg bg-red-500/20 border border-red-400/40 text-red-200 font-semibold';
+        }
+        updateProgress();
+      });
+
+      // Day 4
+      function updateSbBadge() {
+        const n = (state.sbSo1 ? 1 : 0) + (state.sbSo2 ? 1 : 0);
+        document.getElementById('sbCountBadge').textContent = `${n} / 2 SOs`;
+        if (n === 2) { fireFestiveConfetti(); showToast('2 Normal SOs for Specific Biosciences done!', 'success'); }
+        updateProgress();
+      }
+      document.getElementById('sbSo1Btn').addEventListener('click', (e) => {
+        state.sbSo1 = !state.sbSo1;
+        e.currentTarget.classList.toggle('border-emerald-400', state.sbSo1);
+        e.currentTarget.classList.toggle('bg-emerald-500/20', state.sbSo1);
+        updateSbBadge();
+      });
+      document.getElementById('sbSo2Btn').addEventListener('click', (e) => {
+        state.sbSo2 = !state.sbSo2;
+        e.currentTarget.classList.toggle('border-emerald-400', state.sbSo2);
+        e.currentTarget.classList.toggle('bg-emerald-500/20', state.sbSo2);
+        updateSbBadge();
+      });
+
+      document.getElementById('toggleOrnamentsBtn').addEventListener('click', () => {
+        state.treeOrnaments = !state.treeOrnaments;
+        document.getElementById('treeOrnaments').setAttribute('opacity', state.treeOrnaments ? '1' : '0');
+        document.getElementById('ornState').textContent = state.treeOrnaments ? 'ON' : 'OFF';
+        document.getElementById('ornState').className = state.treeOrnaments ? 'text-emerald-400 font-bold' : 'text-muted-theme';
+      });
+      document.getElementById('toggleLightsBtn').addEventListener('click', () => {
+        state.treeLights = !state.treeLights;
+        document.getElementById('treeLights').setAttribute('opacity', state.treeLights ? '1' : '0');
+        document.getElementById('lightsState').textContent = state.treeLights ? 'ON' : 'OFF';
+        document.getElementById('lightsState').className = state.treeLights ? 'text-gold font-bold' : 'text-muted-theme';
+      });
+      document.getElementById('toggleStarBtn').addEventListener('click', () => {
+        state.treeStar = !state.treeStar;
+        document.getElementById('treeStar').setAttribute('opacity', state.treeStar ? '1' : '0.25');
+        document.getElementById('starState').textContent = state.treeStar ? 'ON' : 'OFF';
+        document.getElementById('starState').className = state.treeStar ? 'text-gold font-bold' : 'text-muted-theme';
+        if (state.treeStar && state.treeOrnaments && state.treeLights) {
+          fireFestiveConfetti();
+          playJingleChime();
+          showToast('Merry Christmas!', 'success');
+        }
+      });
+    });
+  </script>
+</body>
+</html>
